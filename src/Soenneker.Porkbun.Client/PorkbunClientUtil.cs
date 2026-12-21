@@ -14,9 +14,16 @@ namespace Soenneker.Porkbun.Client;
 /// <inheritdoc cref="IPorkbunClientUtil" />
 public sealed class PorkbunClientUtil : IPorkbunClientUtil
 {
+    private static readonly Uri _defaultAddress = new("https://api.porkbun.com/api/json/v3/");
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _configuration;
-    private readonly string _cacheKey = $"{nameof(PorkbunClientUtil)}:{Guid.NewGuid():N}";
+    private static readonly string _prefix = nameof(PorkbunClientUtil) + ":" + System.Security.Cryptography.RandomNumberGenerator.GetHexString(16, lowercase: true);
+    private static long _nextId;
+    private readonly string _cacheKey = string.Create(_prefix.Length + 16, Interlocked.Increment(ref _nextId), static (buffer, id) =>
+    {
+        _prefix.AsSpan().CopyTo(buffer);
+        id.TryFormat(buffer[_prefix.Length..], out _, "x16");
+    });
 
     public PorkbunClientUtil(IHttpClientCache httpClientCache, IConfiguration configuration)
     {
@@ -28,7 +35,7 @@ public sealed class PorkbunClientUtil : IPorkbunClientUtil
     {
         return _httpClientCache.Get(_cacheKey, _configuration, static configuration => new HttpClientOptions
         {
-            BaseAddress = new Uri(configuration["Porkbun:ClientBaseUrl"] ?? "https://api.porkbun.com/api/json/v3/"),
+            BaseAddress = configuration["Porkbun:ClientBaseUrl"] is { } url ? new Uri(url) : _defaultAddress,
             DefaultRequestHeaders = new Dictionary<string, string>
             {
                 ["X-API-Key"] = configuration.GetStringStrict("Porkbun:ApiKey"),

@@ -17,13 +17,7 @@ public sealed class PorkbunClientUtil : IPorkbunClientUtil
     private static readonly Uri _defaultAddress = new("https://api.porkbun.com/api/json/v3/");
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _configuration;
-    private static readonly string _prefix = nameof(PorkbunClientUtil) + ":" + System.Security.Cryptography.RandomNumberGenerator.GetHexString(16, lowercase: true);
-    private static long _nextId;
-    private readonly string _cacheKey = string.Create(_prefix.Length + 16, Interlocked.Increment(ref _nextId), static (buffer, id) =>
-    {
-        _prefix.AsSpan().CopyTo(buffer);
-        id.TryFormat(buffer[_prefix.Length..], out _, "x16");
-    });
+    private readonly string _cacheKey = $"{nameof(PorkbunClientUtil)}:{Guid.NewGuid():N}";
 
     public PorkbunClientUtil(IHttpClientCache httpClientCache, IConfiguration configuration)
     {
